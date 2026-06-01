@@ -19,7 +19,7 @@
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./styles.css?v=production-blueprint-20260601d" />
   </head>
   <body>
     <main class="app-shell" data-clean="false">
@@ -57,6 +57,19 @@
                 <option value="documentary" selected>Documentary</option>
                 <option value="story">Story</option>
                 <option value="emotional">Emotional</option>
+                <option value="news">News Brief</option>
+                <option value="tutorial">Tutorial</option>
+                <option value="cinematic">Cinematic</option>
+                <option value="essay">Video Essay</option>
+              </select>
+            </label>
+            <label class="voice-control builder-format">
+              <span>Format</span>
+              <select id="videoFormatSelect" aria-label="Video format selection">
+                <option value="auto" selected>Auto format</option>
+                <option value="youtube-long">YouTube Long 16:9</option>
+                <option value="youtube-shorts">YouTube Shorts 9:16</option>
+                <option value="youtube-clip">YouTube Clip 16:9</option>
               </select>
             </label>
             <label class="voice-control builder-visual">
@@ -123,10 +136,12 @@
         <section class="download-panel" aria-label="YouTube download">
           <div>
             <p class="panel-kicker">DOWNLOAD</p>
-            <h2>YouTube 16:9 export</h2>
+            <h2 id="downloadTitle">YouTube export</h2>
           </div>
-          <button class="primary" id="downloadBtn" type="button">Render 1080p WebM</button>
+          <button class="primary" id="downloadBtn" type="button">Render WebM</button>
           <a class="download-link" id="downloadLink" href="#" download hidden>Download ready</a>
+          <div class="upload-package" id="uploadPackageLinks" hidden></div>
+          <span class="package-save-status" id="packageSaveStatus" hidden></span>
           <span class="download-status" id="downloadStatus">Preview first, then render.</span>
         </section>
       </section>
@@ -163,10 +178,40 @@
                 <li>주제 방향을 먼저 확인합니다.</li>
               </ul>
             </article>
+            <article class="brief-card">
+              <h3>Production Pipeline</h3>
+              <ul id="pipelineList">
+                <li>포맷과 출처를 먼저 정한 뒤 AI manifest를 만듭니다.</li>
+              </ul>
+            </article>
+            <article class="brief-card wide">
+              <h3>Production Blueprint</h3>
+              <div class="strategy-summary" id="blueprintSummary">
+                <span>Discuss Topic 후 편집, 출처, 영상미, TTS, 렌더, 업로드 계약이 한 번에 표시됩니다.</span>
+              </div>
+            </article>
+            <article class="brief-card wide">
+              <h3>Topic Strategy</h3>
+              <div class="strategy-summary" id="strategySummary">
+                <span>Discuss Topic 후 훅, 리텐션, 포맷 적합도, 위험 요소가 표시됩니다.</span>
+              </div>
+            </article>
             <article class="brief-card wide">
               <h3>Verified Sources</h3>
               <div class="brief-sources" id="briefSources">
                 <span><b>0</b><span>Discuss Topic 후 검증된 출처가 표시됩니다.</span><small>pending</small></span>
+              </div>
+            </article>
+            <article class="brief-card wide">
+              <h3>Upload Metadata</h3>
+              <div class="upload-metadata" id="uploadMetadata">
+                <span>Generate Video 후 YouTube 제목, 설명, 태그가 표시됩니다.</span>
+              </div>
+            </article>
+            <article class="brief-card wide">
+              <h3>Production Readiness</h3>
+              <div class="readiness-report" id="readinessReport">
+                <span>Generate Video 후 품질, 출처, TTS, 렌더, 업로드 준비 상태가 표시됩니다.</span>
               </div>
             </article>
           </div>
@@ -180,6 +225,6 @@
         </section>
       </aside>
     </main>
-    <script src="./app.js"></script>
+    <script src="./app.js?v=production-blueprint-20260601e"></script>
   </body>
 </html>
