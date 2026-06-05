@@ -235,25 +235,38 @@ function boolParam(value, fallback = false) {
   return value === true || value === "true" || value === "1" || value === "yes";
 }
 
+function errorDetail(error, max = 800) {
+  return String(error?.message || error).slice(0, max);
+}
+
 function readJson(req, options = {}) {
   const maxBytes = Number(options.maxBytes) || 12000;
   return new Promise((resolve, reject) => {
     let body = "";
+    let settled = false;
+    const finish = (callback) => {
+      if (settled) return;
+      settled = true;
+      callback();
+    };
     req.on("data", (chunk) => {
+      if (settled) return;
       body += chunk;
       if (body.length > maxBytes) {
-        reject(new Error("Request body is too large."));
+        finish(() => reject(new Error("Request body is too large.")));
         req.destroy();
       }
     });
     req.on("end", () => {
-      try {
-        resolve(body ? JSON.parse(body) : {});
-      } catch {
-        reject(new Error("Invalid JSON body."));
-      }
+      finish(() => {
+        try {
+          resolve(body ? JSON.parse(body) : {});
+        } catch {
+          reject(new Error("Invalid JSON body."));
+        }
+      });
     });
-    req.on("error", reject);
+    req.on("error", (error) => finish(() => reject(error)));
   });
 }
 
@@ -315,7 +328,7 @@ async function createSpeech(req, res) {
     } catch (error) {
       json(res, 502, {
         error: "Gemini TTS request failed.",
-        detail: String(error.message || error).slice(0, 800),
+        detail: errorDetail(error),
       });
       return;
     }
@@ -348,7 +361,7 @@ async function createSpeech(req, res) {
     } catch (error) {
       json(res, 502, {
         error: "Google Cloud TTS request failed.",
-        detail: String(error.message || error).slice(0, 800),
+        detail: errorDetail(error),
       });
       return;
     }
@@ -380,7 +393,7 @@ async function createSpeech(req, res) {
     } catch (error) {
       json(res, 502, {
         error: "macOS TTS request failed.",
-        detail: String(error.message || error).slice(0, 800),
+        detail: errorDetail(error),
       });
       return;
     }
@@ -405,7 +418,7 @@ async function createSpeech(req, res) {
       if (!process.env.OPENAI_API_KEY) {
         json(res, 502, {
           error: "OAuth Realtime TTS failed.",
-          detail: String(error.message || error).slice(0, 800),
+          detail: errorDetail(error),
         });
         return;
       }
@@ -882,7 +895,7 @@ async function createMacosSpeech({ input, voice }) {
     wavAudioInfo(wav);
     return wav;
   } catch (error) {
-    attempts.push(`direct WAVE: ${String(error.message || error).slice(0, 220)}`);
+    attempts.push(`direct WAVE: ${errorDetail(error, 220)}`);
   }
 
   try {
@@ -896,7 +909,7 @@ async function createMacosSpeech({ input, voice }) {
     wavAudioInfo(wav);
     return wav;
   } catch (error) {
-    attempts.push(`AIFF+afconvert: ${String(error.message || error).slice(0, 220)}`);
+    attempts.push(`AIFF+afconvert: ${errorDetail(error, 220)}`);
     throw new Error(`macOS TTS did not produce playable WAV audio. ${attempts.join(" | ")}`);
   }
 }
@@ -3357,7 +3370,7 @@ async function verifySource(source) {
         status: headProof.status,
         checkedAt,
         evidenceText: sourceEvidenceText(source),
-        warning: `Reachable by HEAD; evidence fetch failed: ${String(error.message || error).slice(0, 90)}`,
+        warning: `Reachable by HEAD; evidence fetch failed: ${errorDetail(error, 90)}`,
       };
     }
     return {
@@ -3366,7 +3379,7 @@ async function verifySource(source) {
       status: 0,
       checkedAt,
       evidenceText: sourceEvidenceText(source),
-      warning: String(error.message || error).slice(0, 120),
+      warning: errorDetail(error, 120),
     };
   }
 }
@@ -3738,7 +3751,7 @@ async function researchTopic(topic, style) {
           if (!byUrl.has(result.url)) byUrl.set(result.url, result);
         }
       } catch (error) {
-        research.warnings.push(`Search query failed: ${String(error.message || error).slice(0, 100)}`);
+        research.warnings.push(`Search query failed: ${errorDetail(error, 100)}`);
       }
       const ranked = rankSourceCandidates([...byUrl.values()], query);
       if (byUrl.size >= 12 && sourceQualitySummary(ranked.slice(0, 5)).primaryCount > 0) break;
@@ -3756,7 +3769,7 @@ async function researchTopic(topic, style) {
       research.warnings.push("Weak secondary sources are present and should not carry central claims.");
     if (!research.sourceFreshness.passed) research.warnings.push(...research.sourceFreshness.issues);
   } catch (error) {
-    research.warnings.push(`Search failed: ${String(error.message || error).slice(0, 160)}`);
+    research.warnings.push(`Search failed: ${errorDetail(error, 160)}`);
   }
   await writeResearchCache(query, style, research);
   return research;
@@ -7202,7 +7215,7 @@ async function createManifest(req, res) {
         } catch (error) {
           lastGenerationError = error;
           previousRepairPlan = generationErrorRepairPlan(
-            `The previous ${reasoningEffort} attempt failed: ${String(error.message || error).slice(0, 180)}`,
+            `The previous ${reasoningEffort} attempt failed: ${errorDetail(error, 180)}`,
           );
           critique = previousRepairPlan.promptCritique;
         }
@@ -7236,7 +7249,7 @@ async function createManifest(req, res) {
       json(res, 200, manifest);
       return;
     } catch (error) {
-      const message = String(error.message || error).slice(0, 500);
+      const message = errorDetail(error, 500);
       if (allowLocalContentFallback) {
         const { manifest, response } = createSourceAwareSynthesis(topic, sceneCount, style, research, message, format);
         if (manifest.quality.passed) {
@@ -7341,7 +7354,7 @@ async function saveRenderPackage(req, res) {
     json(res, 400, {
       ok: false,
       saved: false,
-      error: String(error.message || error).slice(0, 1200),
+      error: errorDetail(error, 1200),
     });
   }
 }
